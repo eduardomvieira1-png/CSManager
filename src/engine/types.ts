@@ -62,11 +62,13 @@ export interface Team {
   tactics: Tactics;
 }
 
+export type RoundPhase = 'early' | 'site' | 'retake';
+export type CtPos = 'A' | 'B' | 'mid';
 export type BuyType = 'pistol' | 'eco' | 'force' | 'full';
 export type RoundEndReason = 'elimination' | 'bomb' | 'defuse' | 'time';
 
 export type RoundEvent =
-  | { kind: 'kill'; killer: string; victim: string; weapon: string; headshot: boolean; trade: boolean; assister?: string }
+  | { kind: 'kill'; killer: string; victim: string; weapon: string; headshot: boolean; trade: boolean; assister?: string; phase: RoundPhase }
   | { kind: 'plant'; player: string; site: Site }
   | { kind: 'defuse'; player: string }
   | { kind: 'save'; side: Side }
@@ -103,6 +105,10 @@ export interface RoundSummary {
   ctStyle: CTStyle;
   site: Site;
   planted: boolean;
+  /** Posição inicial de cada CT (nick → posição), para o replay 2D. */
+  ctPos: Record<string, CtPos>;
+  /** Nick → lado neste round. */
+  sides: Record<string, Side>;
   events: RoundEvent[];
   scoreAfter: [number, number];
 }
