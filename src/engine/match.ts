@@ -12,16 +12,18 @@ const flip = (s: Side): Side => (s === 'T' ? 'CT' : 'T');
 export interface MapOptions {
   /** Callback chamado a cada round (para narração ao vivo). */
   onRound?: (r: RoundSummary, a: TeamState, b: TeamState) => void;
+  /** Bônus/penalidade de forma por jogador (moral, cansaço). */
+  formBonus?: (p: Team['players'][number]) => number;
 }
 
 /** Forma do dia: jogadores inconsistentes variam mais de um mapa para outro. */
-function formFor(rng: Rng) {
-  return (p: Team['players'][number]) => rng.normal() * (21 - p.attrs.consistency) * 0.14;
+function formFor(rng: Rng, bonus?: MapOptions['formBonus']) {
+  return (p: Team['players'][number]) => rng.normal() * (21 - p.attrs.consistency) * 0.14 + (bonus?.(p) ?? 0);
 }
 
 export function simulateMap(teamA: Team, teamB: Team, map: MapName, startSideA: Side, rng: Rng, opts: MapOptions = {}): MapResult {
-  const A = newTeamState(teamA, startSideA, formFor(rng));
-  const B = newTeamState(teamB, flip(startSideA), formFor(rng));
+  const A = newTeamState(teamA, startSideA, formFor(rng, opts.formBonus));
+  const B = newTeamState(teamB, flip(startSideA), formFor(rng, opts.formBonus));
   const rounds: RoundSummary[] = [];
   let overtimes = 0;
   let roundNo = 0;
@@ -98,6 +100,8 @@ export function simulateMap(teamA: Team, teamB: Team, map: MapName, startSideA: 
         ctStyle: out.ctStyle,
         site: out.site,
         planted: out.planted,
+        ctPos: out.ctPos,
+        sides: Object.fromEntries([...t.ps.map((s) => [s.p.nick, 'T']), ...ct.ps.map((s) => [s.p.nick, 'CT'])]),
         events: out.events,
         scoreAfter: [A.score, B.score],
       };

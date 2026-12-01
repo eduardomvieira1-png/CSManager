@@ -2,32 +2,38 @@
 
 Jogo de gestão de times de CS2 no estilo do gênero "football manager". Uso pessoal.
 
-## Status: Fase 0, motor de partida
+## Como jogar (Windows)
 
-Simulação round a round, sem interface:
+Baixe `CSManager-portable-*.exe` na página de Releases do repositório e dê dois cliques. Não precisa instalar nada.
+O jogo salva automaticamente. Use **Exportar save** no menu lateral para fazer backup.
 
-- **Veto** MD1/MD3/MD5 guiado pela força de cada time nos mapas, com escolha de lado.
-- **Economia do CS2**: MR12, prorrogação MR3 com $12.500, bônus de derrota que começa em $1.900,
-  recompensa por kill de cada arma, bônus de plant, limite de $16.000, armas mantidas por quem sobrevive
-  e drops entre os jogadores.
-- **Decisão de compra** (pistol, eco, force, full) conforme o estilo econômico do time.
-- **Táticas**: TR (default, execute, rush, fake) contra CT (padrão, stack, agressivo, retake),
-  com leitura do IGL, rotações, utilitária, trades, pós-plant, retake, saves e clutches.
-- **Duelos** probabilísticos: atributos, arma, colete, viés de lado do mapa, forma do dia,
-  momento e força do time no mapa.
-- **Estatísticas**: K/D, ADR, KAST, first kills, clutches, multi-kills e rating (fórmula pública do Rating 1.0).
-
-## Como rodar
+## Rodar a partir do código
 
 ```bash
 npm install
-npm run play -- furia vitality bo3        # série narrada
-npm run play -- spirit mouz bo1 42 --feed # com kill feed, seed 42
-npm run calibrate -- 4000                 # compara 4000 mapas com referências do CS2
-npm test
+npm run dev          # abre no navegador (http://localhost:5173)
+npm run app          # abre como app desktop (Electron)
+npm run dist:win     # gera o .exe portátil em release/
+npm test             # testes
+npm run calibrate    # calibração estatística do motor
+npm run season -- 2  # simula 2 temporadas sem interface
 ```
 
-Times disponíveis: `npm run play` sem argumentos.
+## O que o jogo tem
+
+- **Carreira**: escolha um dos 16 times, cumpra o objetivo da diretoria, evite ser demitido.
+- **Partidas em 2D**: replay visto de cima no estilo de demo, com movimentação, disparos, plant/defuse,
+  kill feed, placar ao vivo, velocidade 1x–8x e navegação por round. Ou simule direto.
+- **Motor round a round**: veto, economia do CS2, compras, táticas TR/CT, trades, retakes, clutches.
+- **Elenco**: titulares/reservas, IGL, moral, cansaço, forma, contratos.
+- **Táticas**: estilo econômico, agressividade e plano de jogo (geral ou por mapa).
+- **Treino semanal**: mira, tático, mapas, descanso. Jogadores evoluem e envelhecem.
+- **Mercado**: busca, olheiros (atributos aparecem como faixa até serem observados), propostas,
+  salários, multas, renovações, dispensas e propostas recebidas de outros times.
+- **Competições**: 9 campeonatos fictícios por ano (suíço + playoffs, mata-mata, 2 Majors),
+  ranking com pontos que decaem em 1 ano e define os convites.
+- **Finanças**: patrocínios pela reputação, salários semanais, premiações.
+- **Mundo vivo**: IA contrata e troca jogadores, novos talentos surgem todo ano, veteranos se aposentam.
 
 ## Estrutura
 
@@ -39,8 +45,11 @@ src/engine/   motor puro (sem interface), reaproveitado depois pelo app desktop
   round.ts      simulação de um round (constantes de ajuste em TUNING)
   match.ts      mapa (metades, prorrogação), veto e série
   stats.ts      rating, ADR, KAST
+src/game/     carreira: calendário, ranking, mercado, finanças, evolução
+src/ui/       interface React (telas e replay 2D em canvas)
+electron/     janela do app desktop
 src/data/     base de times reais (aproximada e editável)
-scripts/      play (narração) e calibrate (calibração estatística)
+scripts/      play (narração), calibrate (calibração) e season (temporadas sem interface)
 tests/        testes do motor
 ```
 
@@ -51,9 +60,9 @@ Cada jogador é definido por nível geral, função e ajustes. Os atributos deta
 em `src/data/teams.ts`. Nada foi extraído da HLTV. Se o jogo um dia for vendido, a base precisa ser
 trocada por jogadores fictícios ou licenciados.
 
-## Próximas fases
+## Ideias para as próximas versões
 
-1. **MVP jogável**: app desktop (Tauri + React), telas de elenco e táticas, partida ao vivo, temporada simples.
-2. **Gestão**: mercado, contratos, finanças, treino, moral e evolução dos jogadores.
-3. **Mundo**: calendário, ranking estilo VRS, IA de transferências, academia, notícias, olheiros e staff.
-4. **Polimento**: visualização 2D, editor de base, balanceamento.
+- Decisões durante a partida (timeout, trocar tática entre rounds).
+- Staff (coach, analista), academia e química entre jogadores.
+- Editor de base de dados dentro do jogo.
+- Layouts 2D mais detalhados dos mapas.

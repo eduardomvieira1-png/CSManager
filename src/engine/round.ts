@@ -2,7 +2,7 @@ import { MAP_CT_BIAS, WEAPONS } from './equipment';
 import type { Rng } from './rng';
 import { alive, type PState, type TeamState } from './state';
 import type {
-  BuyType, CTStyle, MapName, MapTactics, RoundEndReason, RoundEvent, Side, Site, TStyle, Team,
+  CtPos, RoundPhase, BuyType, CTStyle, MapName, MapTactics, RoundEndReason, RoundEvent, Side, Site, TStyle, Team,
 } from './types';
 
 /** Constantes de ajuste do motor (calibradas com scripts/calibrate.ts). */
@@ -38,9 +38,10 @@ export interface RoundOutcome {
   /** Jogadores em situação de clutch (último vivo do time). */
   clutch: { T?: { ps: PState; vs: number }; CT?: { ps: PState; vs: number } };
   firstKillDone: boolean;
+  ctPos: Record<string, CtPos>;
 }
 
-type Pos = 'A' | 'B' | 'mid';
+type Pos = CtPos;
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const other = (s: Site): Site => (s === 'A' ? 'B' : 'A');
@@ -69,6 +70,7 @@ class RoundSim {
   events: RoundEvent[] = [];
   firstKillDone = false;
   clutch: RoundOutcome['clutch'] = {};
+  phase: RoundPhase = 'early';
   private bias: number;
 
   constructor(private inp: RoundInput) {
@@ -145,7 +147,7 @@ class RoundSim {
     }
     this.events.push({
       kind: 'kill', killer: killer.p.nick, victim: victim.p.nick, weapon: WEAPONS[killer.weapon].name,
-      headshot, trade, assister: assister?.p.nick,
+      headshot, trade, assister: assister?.p.nick, phase: this.phase,
     });
     // Detecta clutch
     const vt = this.teamOf(victim);
@@ -224,9 +226,11 @@ export function simulateRound(inp: RoundInput): RoundOutcome {
   const slots: Pos[] = [];
   (['mid', 'A', 'B'] as Pos[]).forEach((k) => { for (let i = 0; i < counts[k]; i++) slots.push(k); });
   ctOrder.forEach((s, i) => pos.set(s, slots[i] ?? 'mid'));
+  const startPos: Record<string, CtPos> = {};
+  for (const [s, v] of pos) startPos[s.p.nick] = v;
 
   const result = (winner: Side, reason: RoundEndReason, planted = false, planter?: PState): RoundOutcome => ({
-    winner, reason, planted, planter, tStyle, ctStyle, site, events: sim.events, clutch: sim.clutch, firstKillDone: sim.firstKillDone,
+    winner, reason, planted, planter, tStyle, ctStyle, site, events: sim.events, clutch: sim.clutch, firstKillDone: sim.firstKillDone, ctPos: startPos,
   });
   const tA = () => alive(t);
   const ctA = () => alive(ct);
@@ -269,6 +273,7 @@ export function simulateRound(inp: RoundInput): RoundOutcome {
   }
 
   // --- Fase 2: entrada no bomb ---
+  sim.phase = 'site';
   const tUtil = utilPower(tA());
   const defenders = ctA().filter((s) => pos.get(s) === site);
   const pending = ctA().filter((s) => pos.get(s) !== site);
@@ -309,6 +314,7 @@ export function simulateRound(inp: RoundInput): RoundOutcome {
   sim.events.push({ kind: 'plant', player: planter.p.nick, site });
 
   // --- Fase 3: pós-plant / retake ---
+  sim.phase = 'retake';
   const retakers = ctA();
   if (retakers.length <= tA().length - 2 && retakers.length <= 2 && rng.chance(0.55)) {
     sim.events.push({ kind: 'save', side: 'CT' });

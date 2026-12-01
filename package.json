@@ -1,18 +1,65 @@
 {
-  "name": "cs2-manager",
-  "version": "0.0.1",
+  "name": "cs-manager",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "play": "tsx scripts/play.ts",
     "calibrate": "tsx scripts/calibrate.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "season": "tsx scripts/season.ts",
+    "app": "vite build && electron .",
+    "dist:win": "vite build && electron-builder --win portable nsis"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "main": "electron/main.cjs",
+  "description": "Jogo de gestão de times de Counter-Strike",
+  "author": "Eduardo Vieira",
+  "build": {
+    "appId": "com.csmanager.app",
+    "productName": "CS Manager",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "CS Manager"
+    },
+    "portable": {
+      "artifactName": "CSManager-portable-${version}.exe"
+    }
   }
 }
